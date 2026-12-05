@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>EditCut — Edit Video Gratis di Browser</title>
-  <meta name="description" content="EditCut — editor video gratis di browser: potong video, tambah teks, filter, musik latar, dan ekspor tanpa instalasi.">
+  <meta name="description" content="EditCut — editor video gratis di browser: potong video, tambah teks, terjemah teks, filter, musik latar, dan ekspor tanpa instalasi.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- Bar atas tipis ala editor video -->
   <header class="app-header">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">▶</span>
@@ -22,9 +23,33 @@
     </div>
   </header>
 
-  <main class="layout">
-    <!-- Area preview + timeline -->
-    <section class="stage" aria-label="Area preview video">
+  <!-- Shell editor: toolbar kiri | preview tengah | panel kanan -->
+  <div class="editor-shell">
+    <nav class="toolbar" aria-label="Menu editor">
+      <button type="button" class="tool-btn active" data-panel="panel-media" aria-label="Media">
+        <span class="tool-icon" aria-hidden="true">🎬</span>
+        <span class="tool-label">Media</span>
+      </button>
+      <button type="button" class="tool-btn" data-panel="panel-teks" aria-label="Teks">
+        <span class="tool-icon" aria-hidden="true">T</span>
+        <span class="tool-label">Teks</span>
+      </button>
+      <button type="button" class="tool-btn" data-panel="panel-filter" aria-label="Filter">
+        <span class="tool-icon" aria-hidden="true">◐</span>
+        <span class="tool-label">Filter</span>
+      </button>
+      <button type="button" class="tool-btn" data-panel="panel-musik" aria-label="Musik">
+        <span class="tool-icon" aria-hidden="true">♪</span>
+        <span class="tool-label">Musik</span>
+      </button>
+      <button type="button" class="tool-btn" data-panel="panel-kecepatan" aria-label="Kecepatan">
+        <span class="tool-icon" aria-hidden="true">⏩</span>
+        <span class="tool-label">Kecepatan</span>
+      </button>
+    </nav>
+
+    <!-- Area preview -->
+    <main class="stage" aria-label="Area preview video">
       <div class="preview-wrap" id="previewWrap">
         <video id="video" preload="metadata" playsinline></video>
         <div id="textLayer" class="text-layer" aria-hidden="true"></div>
@@ -43,73 +68,45 @@
         <span id="currentTime" class="time">00:00</span>
         <input id="seekBar" type="range" min="0" max="100" step="0.1" value="0" aria-label="Posisi pemutaran">
         <span id="duration" class="time">00:00</span>
-        <label class="speed-label" for="speedSelect">Kecepatan
-          <select id="speedSelect">
-            <option value="0.5">0.5x</option>
-            <option value="1" selected>1x</option>
-            <option value="1.5">1.5x</option>
-            <option value="2">2x</option>
-          </select>
-        </label>
       </div>
+    </main>
 
-      <!-- Timeline -->
-      <div class="timeline-block">
-        <div class="timeline-head">
-          <h2>Timeline</h2>
-          <p id="trimLabel">Trim: 00:00 – 00:00</p>
-        </div>
-        <div id="timeline" class="timeline" role="slider" aria-label="Timeline video" tabindex="0">
-          <div class="timeline-track"></div>
-          <div id="trimArea" class="trim-area"></div>
-          <div id="trimHandleStart" class="trim-handle start" title="Awal trim" tabindex="0" aria-label="Awal trim"></div>
-          <div id="trimHandleEnd" class="trim-handle end" title="Akhir trim" tabindex="0" aria-label="Akhir trim"></div>
-          <div id="playhead" class="playhead"></div>
-        </div>
-        <div class="trim-controls">
-          <label>Awal
-            <input id="trimStartInput" type="number" min="0" step="0.1" value="0"> dtk
-          </label>
-          <label>Akhir
-            <input id="trimEndInput" type="number" min="0" step="0.1" value="0"> dtk
-          </label>
-          <button id="resetTrimBtn" class="btn btn-ghost" type="button">Reset Trim</button>
-        </div>
-        <p class="hint">Seret gagang di ujung area terang pada timeline, atau isi angka awal/akhir di atas. Video hanya diputar dan diekspor dalam rentang trim ini.</p>
-      </div>
-    </section>
-
-    <!-- Panel kontrol -->
+    <!-- Panel properti kanan -->
     <aside class="panel" aria-label="Panel kontrol editor">
-      <section class="card">
-        <h2>1. Video &amp; Musik</h2>
+      <section class="card panel-section active" id="panel-media">
+        <h2>Media</h2>
         <label class="field">Video
           <input id="videoInput" type="file" accept="video/*">
         </label>
-        <label class="field">Musik latar (opsional)
-          <input id="audioInput" type="file" accept="audio/*">
-        </label>
-        <p id="audioName" class="file-name">Belum ada musik dipilih.</p>
         <div class="row">
           <label class="field grow">Volume video
             <input id="volumeInput" type="range" min="0" max="1" step="0.05" value="1">
           </label>
           <button id="muteBtn" class="btn btn-ghost" type="button">🔊 Suara</button>
         </div>
+        <p class="hint">Video diproses lokal di browser dan tidak diunggah ke server.</p>
+      </section>
+
+      <section class="card panel-section" id="panel-musik">
+        <h2>Musik</h2>
+        <label class="field">Musik latar (opsional)
+          <input id="audioInput" type="file" accept="audio/*">
+        </label>
+        <p id="audioName" class="file-name">Belum ada musik dipilih.</p>
         <label class="field">Volume musik
           <input id="musicVolumeInput" type="range" min="0" max="1" step="0.05" value="0.7">
         </label>
         <p class="hint">Musik diputar bersama video saat diputar. Saat ekspor, suara musik diusahakan ikut terekam (lihat catatan ekspor di bawah).</p>
       </section>
 
-      <section class="card">
-        <h2>2. Filter</h2>
+      <section class="card panel-section" id="panel-filter">
+        <h2>Filter</h2>
         <div id="filterList" class="filter-list" role="group" aria-label="Pilihan filter video"></div>
         <p class="hint">Filter diterapkan pada preview dan pada hasil ekspor.</p>
       </section>
 
-      <section class="card">
-        <h2>3. Teks Overlay</h2>
+      <section class="card panel-section" id="panel-teks">
+        <h2>Teks Overlay</h2>
         <label class="field">Teks
           <input id="textInput" type="text" placeholder="Tulis teks di sini…" maxlength="120">
         </label>
@@ -140,6 +137,62 @@
         <button id="addTextBtn" class="btn btn-secondary" type="button">+ Tambah Teks</button>
         <ul id="textList" class="text-list"></ul>
         <p class="hint">Teks tampil di atas video dan ikut terekam saat ekspor. Klik “Hapus” pada daftar untuk menghapus satu teks.</p>
+
+        <!-- Terjemah Teks -->
+        <div class="translate-box">
+          <h3>Terjemah Teks</h3>
+          <label class="field">Teks sumber
+            <textarea id="translateSource" rows="3" placeholder="Tulis atau tempel teks yang mau diterjemahkan…" maxlength="500"></textarea>
+          </label>
+          <div class="row">
+            <label class="field grow">Dari
+              <select id="translateSourceLang">
+                <option value="auto" selected>Otomatis</option>
+                <option value="id">Indonesia</option>
+                <option value="en">Inggris</option>
+              </select>
+            </label>
+            <label class="field grow">Ke
+              <select id="translateTargetLang">
+                <option value="id" selected>Indonesia</option>
+                <option value="en">Inggris</option>
+                <option value="ms">Melayu</option>
+                <option value="jv">Jawa</option>
+                <option value="su">Sunda</option>
+                <option value="ar">Arab</option>
+                <option value="ja">Jepang</option>
+                <option value="ko">Korea</option>
+                <option value="zh-CN">Mandarin</option>
+                <option value="es">Spanyol</option>
+                <option value="fr">Prancis</option>
+                <option value="de">Jerman</option>
+              </select>
+            </label>
+          </div>
+          <button id="translateBtn" class="btn btn-secondary" type="button">🌐 Terjemahkan</button>
+          <p id="translateStatus" class="translate-status" role="status"></p>
+          <label class="field">Hasil terjemahan
+            <textarea id="translateResult" rows="3" readonly placeholder="Hasil terjemahan akan muncul di sini…"></textarea>
+          </label>
+          <div class="row">
+            <button id="translateUseBtn" class="btn btn-primary grow" type="button" disabled>Pakai sebagai Teks Overlay</button>
+            <button id="translateCopyBtn" class="btn btn-ghost" type="button" disabled>Salin Hasil</button>
+          </div>
+          <p class="hint">Terjemahan memakai API gratis MyMemory lewat internet, tanpa kunci. Perlu koneksi internet; ada batas kuota harian dari penyedia layanan.</p>
+        </div>
+      </section>
+
+      <section class="card panel-section" id="panel-kecepatan">
+        <h2>Kecepatan</h2>
+        <label class="field">Kecepatan putar
+          <select id="speedSelect">
+            <option value="0.5">0.5x — Lambat</option>
+            <option value="1" selected>1x — Normal</option>
+            <option value="1.5">1.5x — Cepat</option>
+            <option value="2">2x — Sangat cepat</option>
+          </select>
+        </label>
+        <p class="hint">Kecepatan memengaruhi pemutaran preview dan durasi ekspor.</p>
       </section>
 
       <section class="card note">
@@ -149,7 +202,45 @@
         <p>Ekspor merekam secara real-time: durasi ekspor kurang-lebih sama dengan durasi trim dibagi kecepatan putar. Jangan menutup tab selama proses ekspor.</p>
       </section>
     </aside>
-  </main>
+  </div>
+
+  <!-- Timeline lebar di bawah -->
+  <section class="timeline-dock" aria-label="Timeline">
+    <div class="timeline-block">
+      <div class="timeline-head">
+        <h2>Timeline</h2>
+        <p id="trimLabel">Trim: 00:00 – 00:00</p>
+      </div>
+      <div class="timeline-rows">
+        <div class="track-row">
+          <span class="track-label">🎬 Video</span>
+          <div id="timeline" class="timeline" role="slider" aria-label="Timeline video" tabindex="0">
+            <div class="timeline-track"></div>
+            <div id="trimArea" class="trim-area"></div>
+            <div id="trimHandleStart" class="trim-handle start" title="Awal trim" tabindex="0" aria-label="Awal trim"></div>
+            <div id="trimHandleEnd" class="trim-handle end" title="Akhir trim" tabindex="0" aria-label="Akhir trim"></div>
+            <div id="playhead" class="playhead"></div>
+          </div>
+        </div>
+        <div class="track-row">
+          <span class="track-label">T Teks</span>
+          <div id="textTrack" class="text-track" aria-label="Track teks overlay">
+            <span class="text-track-empty">Belum ada teks overlay.</span>
+          </div>
+        </div>
+      </div>
+      <div class="trim-controls">
+        <label>Awal
+          <input id="trimStartInput" type="number" min="0" step="0.1" value="0"> dtk
+        </label>
+        <label>Akhir
+          <input id="trimEndInput" type="number" min="0" step="0.1" value="0"> dtk
+        </label>
+        <button id="resetTrimBtn" class="btn btn-ghost" type="button">Reset Trim</button>
+      </div>
+      <p class="hint">Seret gagang di ujung area terang pada timeline, atau isi angka awal/akhir di atas. Video hanya diputar dan diekspor dalam rentang trim ini.</p>
+    </div>
+  </section>
 
   <footer class="app-footer">
     <p>EditCut — editor video orisinal yang terinspirasi fungsi editor video populer. Semua pemrosesan dilakukan lokal di browsermu.</p>

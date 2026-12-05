@@ -37,6 +37,17 @@
   var textList = document.getElementById('textList');
   var exportBtn = document.getElementById('exportBtn');
   var exportStatus = document.getElementById('exportStatus');
+  var textTrack = document.getElementById('textTrack');
+  var toolBtns = document.querySelectorAll('.tool-btn');
+  // Terjemah Teks (MyMemory API, gratis tanpa kunci)
+  var translateSource = document.getElementById('translateSource');
+  var translateSourceLang = document.getElementById('translateSourceLang');
+  var translateTargetLang = document.getElementById('translateTargetLang');
+  var translateBtn = document.getElementById('translateBtn');
+  var translateResult = document.getElementById('translateResult');
+  var translateStatus = document.getElementById('translateStatus');
+  var translateUseBtn = document.getElementById('translateUseBtn');
+  var translateCopyBtn = document.getElementById('translateCopyBtn');
 
   // ---------- State ----------
   var duration = 0;
@@ -114,9 +125,29 @@
   }
 
   // ---------- Teks overlay ----------
+  function renderTextTrack() {
+    if (!textTrack) return;
+    textTrack.innerHTML = '';
+    if (overlays.length === 0) {
+      var empty = document.createElement('span');
+      empty.className = 'text-track-empty';
+      empty.textContent = 'Belum ada teks overlay.';
+      textTrack.appendChild(empty);
+      return;
+    }
+    overlays.forEach(function (item) {
+      var chip = document.createElement('span');
+      chip.className = 'text-chip';
+      chip.textContent = item.text;
+      chip.title = item.text;
+      textTrack.appendChild(chip);
+    });
+  }
+
   function renderOverlays() {
     textLayer.innerHTML = '';
     textList.innerHTML = '';
+    renderTextTrack();
     overlays.forEach(function (item) {
       var div = document.createElement('div');
       div.className = 'text-overlay pos-' + item.position;
@@ -169,6 +200,145 @@
 
   textInput.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') addTextBtn.click();
+  });
+
+  // ---------- Toolbar kiri (ganti panel properti) ----------
+  function showPanel(panelId) {
+    document.querySelectorAll('.panel-section').forEach(function (section) {
+      section.classList.toggle('active', section.id === panelId);
+    });
+    toolBtns.forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-panel') === panelId);
+    });
+  }
+  toolBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      showPanel(btn.getAttribute('data-panel'));
+    });
+  });
+
+  // ---------- Terjemah Teks (MyMemory API, gratis tanpa kunci) ----------
+  var INDONESIAN_WORDS = ['yang', 'dan', 'dengan', 'untuk', 'dari', 'adalah', 'saya', 'kamu', 'tidak', 'bisa', 'ini', 'itu', 'video', 'teks', 'selamat', 'terima', 'kasih', 'jangan', 'sudah', 'akan', 'juga', 'atau', 'pada', 'dalam', 'sangat', 'bagus', 'halo', 'selamat pagi', 'selamat siang'];
+
+  function detectLanguage(text) {
+    var lower = ' ' + text.toLowerCase() + ' ';
+    var hits = 0;
+    INDONESIAN_WORDS.forEach(function (word) {
+      if (lower.indexOf(' ' + word + ' ') !== -1 || lower.indexOf(word) !== -1) hits += 1;
+    });
+    return hits >= 2 ? 'id' : 'en';
+  }
+
+  function setTranslateStatus(text, kind) {
+    translateStatus.textContent = text;
+    translateStatus.className = 'translate-status' + (kind ? ' ' + kind : '');
+  }
+
+  function setTranslated(text) {
+    translateResult.value = text;
+    var hasResult = !!text;
+    translateUseBtn.disabled = !hasResult;
+    translateCopyBtn.disabled = !hasResult;
+  }
+
+  translateBtn.addEventListener('click', function () {
+    var sourceText = translateSource.value.trim();
+    if (!sourceText) {
+      setTranslateStatus('Tulis dulu teks yang mau diterjemahkan.', 'error');
+      translateSource.focus();
+      return;
+    }
+    var target = translateTargetLang.value;
+    var source = translateSourceLang.value;
+    if (source === 'auto') source = detectLanguage(sourceText);
+    if (source === target) {
+      setTranslated(sourceText);
+      setTranslateStatus('Bahasa sumber dan tujuan sama, jadi teks ditampilkan apa adanya.', 'success');
+      return;
+    }
+    translateBtn.disabled = true;
+    setTranslateStatus('Menerjemahkan…');
+    setTranslated('');
+    var url = 'https://api.mymemory.translated.net/get?q=' +
+      encodeURIComponent(sourceText) + '&langpair=' +
+      encodeURIComponent(source) + '|' + encodeURIComponent(target);
+    fetch(url)
+      .then(function (response) {
+        if (!response.ok) throw new Error('Server terjemahan menjawab dengan status ' + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        if (!data || !data.responseData || !data.responseData.translatedText) {
+          throw new Error('Respons API tidak berisi hasil terjemahan.');
+        }
+        if (data.responseStatus && data.responseStatus !== 200) {
+          var msg = (data.responseDetails || 'Terjemahan gagal.') + '';
+          if (/MYMEMORY WARNING/i.test(msg) || /USED ALL AVAILABLE FREE/i.test(msg)) {
+            throw new Error('Kuota terjemahan gratis hari ini sudah habis. Coba lagi besok.');
+          }
+          if (/QUERY LENGTH LIMIT/i.test(msg) || /limit/i.test(msg)) {
+            throw new Error('Teks terlalu panjang untuk API gratis. Coba teks yang lebih pendek.');
+          }
+          throw new Error(msg);
+        }
+        var translated = data.responseData.translatedText;
+        if (/QUERY LENGTH LIMIT/i.test(translated)) {
+          throw new Error('Teks terlalu panjang untuk API gratis. Coba teks yang lebih pendek.');
+        }
+        if (/MYMEMORY WARNING/i.test(translated) || /USED ALL AVAILABLE FREE/i.test(translated) ||
+            (data.responseDetails && /MYMEMORY WARNING/i.test(data.responseDetails))) {
+          throw new Error('Kuota terjemahan gratis hari ini sudah habis. Coba lagi besok.');
+        }
+        setTranslated(translated);
+        setTranslateStatus('Terjemahan selesai.', 'success');
+      })
+      .catch(function (err) {
+        setTranslated('');
+        var detail = err && err.message ? err.message : 'Terjadi kesalahan tak terduga.';
+        setTranslateStatus('Terjemahan gagal: ' + detail + ' Periksa koneksi internetmu, lalu coba lagi.', 'error');
+      })
+      .then(function () {
+        translateBtn.disabled = false;
+      });
+  });
+
+  translateUseBtn.addEventListener('click', function () {
+    var text = translateResult.value.trim();
+    if (!text) {
+      setTranslateStatus('Belum ada hasil terjemahan untuk dipakai.', 'error');
+      return;
+    }
+    overlayId += 1;
+    overlays.push({
+      id: overlayId,
+      text: text,
+      position: textPosition.value,
+      size: parseInt(textSize.value, 10) || 32,
+      color: textColor.value
+    });
+    renderOverlays();
+    setStatus('Hasil terjemahan ditambahkan sebagai teks overlay.');
+    setTranslateStatus('Hasil terjemahan sudah ditambahkan ke video.', 'success');
+  });
+
+  translateCopyBtn.addEventListener('click', function () {
+    var text = translateResult.value;
+    if (!text) return;
+    function done() { setTranslateStatus('Hasil terjemahan disalin.', 'success'); }
+    function fallbackCopy() {
+      translateResult.select();
+      try {
+        document.execCommand('copy');
+        done();
+      } catch (e) {
+        setTranslateStatus('Gagal menyalin. Salin manual dari kolom hasil.', 'error');
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallbackCopy);
+    } else {
+      fallbackCopy();
+    }
   });
 
   // ---------- Upload video ----------
