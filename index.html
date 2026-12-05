@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EditCut — Edit Video Gratis di Browser</title>
+  <meta name="description" content="EditCut — editor video gratis di browser: potong video, tambah teks, filter, musik latar, dan ekspor tanpa instalasi.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">▶</span>
+      <div>
+        <h1>EditCut</h1>
+        <p>Edit video langsung di browser — tanpa instalasi, tanpa watermark.</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="exportStatus" class="export-status" role="status">Siap mengedit</span>
+      <button id="exportBtn" class="btn btn-primary" type="button" disabled>⬇ Ekspor Video</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Area preview + timeline -->
+    <section class="stage" aria-label="Area preview video">
+      <div class="preview-wrap" id="previewWrap">
+        <video id="video" preload="metadata" playsinline></video>
+        <div id="textLayer" class="text-layer" aria-hidden="true"></div>
+        <div id="emptyState" class="empty-state">
+          <div class="empty-icon" aria-hidden="true">🎬</div>
+          <h2>Belum ada video</h2>
+          <p>Pilih video dari perangkatmu untuk mulai mengedit.</p>
+          <label class="btn btn-primary" for="videoInput">Pilih Video</label>
+          <p class="hint">Format yang umum didukung browser: MP4, WebM, MOV. Videomu diproses lokal di browser dan tidak diunggah ke server.</p>
+        </div>
+      </div>
+
+      <!-- Kontrol pemutaran -->
+      <div class="player-bar">
+        <button id="playBtn" class="btn btn-icon" type="button" aria-label="Putar atau jeda">▶</button>
+        <span id="currentTime" class="time">00:00</span>
+        <input id="seekBar" type="range" min="0" max="100" step="0.1" value="0" aria-label="Posisi pemutaran">
+        <span id="duration" class="time">00:00</span>
+        <label class="speed-label" for="speedSelect">Kecepatan
+          <select id="speedSelect">
+            <option value="0.5">0.5x</option>
+            <option value="1" selected>1x</option>
+            <option value="1.5">1.5x</option>
+            <option value="2">2x</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- Timeline -->
+      <div class="timeline-block">
+        <div class="timeline-head">
+          <h2>Timeline</h2>
+          <p id="trimLabel">Trim: 00:00 – 00:00</p>
+        </div>
+        <div id="timeline" class="timeline" role="slider" aria-label="Timeline video" tabindex="0">
+          <div class="timeline-track"></div>
+          <div id="trimArea" class="trim-area"></div>
+          <div id="trimHandleStart" class="trim-handle start" title="Awal trim" tabindex="0" aria-label="Awal trim"></div>
+          <div id="trimHandleEnd" class="trim-handle end" title="Akhir trim" tabindex="0" aria-label="Akhir trim"></div>
+          <div id="playhead" class="playhead"></div>
+        </div>
+        <div class="trim-controls">
+          <label>Awal
+            <input id="trimStartInput" type="number" min="0" step="0.1" value="0"> dtk
+          </label>
+          <label>Akhir
+            <input id="trimEndInput" type="number" min="0" step="0.1" value="0"> dtk
+          </label>
+          <button id="resetTrimBtn" class="btn btn-ghost" type="button">Reset Trim</button>
+        </div>
+        <p class="hint">Seret gagang di ujung area terang pada timeline, atau isi angka awal/akhir di atas. Video hanya diputar dan diekspor dalam rentang trim ini.</p>
+      </div>
+    </section>
+
+    <!-- Panel kontrol -->
+    <aside class="panel" aria-label="Panel kontrol editor">
+      <section class="card">
+        <h2>1. Video &amp; Musik</h2>
+        <label class="field">Video
+          <input id="videoInput" type="file" accept="video/*">
+        </label>
+        <label class="field">Musik latar (opsional)
+          <input id="audioInput" type="file" accept="audio/*">
+        </label>
+        <p id="audioName" class="file-name">Belum ada musik dipilih.</p>
+        <div class="row">
+          <label class="field grow">Volume video
+            <input id="volumeInput" type="range" min="0" max="1" step="0.05" value="1">
+          </label>
+          <button id="muteBtn" class="btn btn-ghost" type="button">🔊 Suara</button>
+        </div>
+        <label class="field">Volume musik
+          <input id="musicVolumeInput" type="range" min="0" max="1" step="0.05" value="0.7">
+        </label>
+        <p class="hint">Musik diputar bersama video saat diputar. Saat ekspor, suara musik diusahakan ikut terekam (lihat catatan ekspor di bawah).</p>
+      </section>
+
+      <section class="card">
+        <h2>2. Filter</h2>
+        <div id="filterList" class="filter-list" role="group" aria-label="Pilihan filter video"></div>
+        <p class="hint">Filter diterapkan pada preview dan pada hasil ekspor.</p>
+      </section>
+
+      <section class="card">
+        <h2>3. Teks Overlay</h2>
+        <label class="field">Teks
+          <input id="textInput" type="text" placeholder="Tulis teks di sini…" maxlength="120">
+        </label>
+        <div class="row">
+          <label class="field grow">Posisi
+            <select id="textPosition">
+              <option value="atas">Atas Tengah</option>
+              <option value="tengah" selected>Tengah</option>
+              <option value="bawah">Bawah Tengah</option>
+              <option value="kiri-atas">Kiri Atas</option>
+              <option value="kanan-atas">Kanan Atas</option>
+              <option value="kiri-bawah">Kiri Bawah</option>
+              <option value="kanan-bawah">Kanan Bawah</option>
+            </select>
+          </label>
+          <label class="field">Ukuran
+            <select id="textSize">
+              <option value="20">Kecil</option>
+              <option value="32" selected>Sedang</option>
+              <option value="48">Besar</option>
+              <option value="64">Sangat Besar</option>
+            </select>
+          </label>
+          <label class="field">Warna
+            <input id="textColor" type="color" value="#ffffff">
+          </label>
+        </div>
+        <button id="addTextBtn" class="btn btn-secondary" type="button">+ Tambah Teks</button>
+        <ul id="textList" class="text-list"></ul>
+        <p class="hint">Teks tampil di atas video dan ikut terekam saat ekspor. Klik “Hapus” pada daftar untuk menghapus satu teks.</p>
+      </section>
+
+      <section class="card note">
+        <h2>Catatan Ekspor</h2>
+        <p>Hasil ekspor diunduh sebagai file <strong>.webm</strong> (format yang didukung <code>MediaRecorder</code> di browser).</p>
+        <p>Ekspor merekam gambar, filter, dan teks dari preview melalui canvas. Suara video diusahakan ikut terekam bila browser mengizinkan <code>captureStream</code>. Musik latar mungkin tidak ikut tercampur di semua browser — bila suara tidak ikut, hasil ekspor tetap berisi video, filter, dan teks.</p>
+        <p>Ekspor merekam secara real-time: durasi ekspor kurang-lebih sama dengan durasi trim dibagi kecepatan putar. Jangan menutup tab selama proses ekspor.</p>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="app-footer">
+    <p>EditCut — editor video orisinal yang terinspirasi fungsi editor video populer. Semua pemrosesan dilakukan lokal di browsermu.</p>
+  </footer>
+
+  <audio id="music" preload="metadata"></audio>
+  <script src="app.js"></script>
+</body>
+</html>
